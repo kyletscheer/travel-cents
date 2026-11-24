@@ -282,3 +282,21 @@ input[type="text"]:focus {
     font-size: 1.5rem;
   }
 }
+
+/* Phones: keep the title clear of the fixed theme toggle */
+@media (max-width: 640px) {
+  header h1.text-4xl {
+    font-size: 1.75rem;
+    line-height: 1.2;
+    padding: 0 3.25rem;
+  }
+  .globe-icon {
+    display: none;
+  }
+  .theme-toggle {
+    width: 2.5rem;
+    height: 2.5rem;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+}
