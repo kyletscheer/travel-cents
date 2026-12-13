@@ -307,6 +307,30 @@ function checkStartButton() {
   document.getElementById("startBtn").disabled = !canStart;
 }
 
+// Fetches the latest rates for a base currency. Every successful response is saved,
+// so the game keeps working offline using the last rates it saw.
+const RATES_KEY = "travelcents_rates";
+
+async function getRates(base) {
+  try {
+    const response = await fetch(`https://open.er-api.com/v6/latest/${base}`);
+    const data = await response.json();
+    if (data && data.rates) {
+      localStorage.setItem(RATES_KEY, JSON.stringify({ base, rates: data.rates, savedAt: Date.now() }));
+      return data;
+    }
+  } catch (err) {
+    // Offline or API down: fall through to saved rates.
+  }
+  const saved = JSON.parse(localStorage.getItem(RATES_KEY) || "null");
+  if (!saved || !saved.rates[base]) throw new Error("No saved exchange rates");
+  // Re-base the saved table: 1 base = rates[x] / rates[base] of currency x.
+  const pivot = saved.rates[base];
+  const rates = {};
+  for (const [code, value] of Object.entries(saved.rates)) rates[code] = value / pivot;
+  return { base_code: base, rates, offline: true, savedAt: saved.savedAt };
+}
+
 async function updateRatesDisplay() {
   if (!gameState.baseCurrency || !gameState.targetCurrency) {
     document.getElementById("ratesDisplay").style.display = "none";
@@ -314,10 +338,7 @@ async function updateRatesDisplay() {
   }
 
   try {
-    const response = await fetch(
-      `https://open.er-api.com/v6/latest/${gameState.baseCurrency}`
-    );
-    const data = await response.json();
+    const data = await getRates(gameState.baseCurrency);
     gameState.exchangeRates = data.rates;
 
     const rate = data.rates[gameState.targetCurrency];
@@ -550,10 +571,7 @@ async function generateQuestion() {
   }
 
   try {
-    const response = await fetch(
-      `https://open.er-api.com/v6/latest/${fromCurrency}`
-    );
-    const data = await response.json();
+    const data = await getRates(fromCurrency);
     const rate = data.rates[toCurrency];
     const baseToUsdRate = data.rates["USD"]; // X BaseCurrency = 1 USD
 
